@@ -89,8 +89,9 @@ def sim_date(key):
 def norm(s):
     s = (s or "").lower()
     s = s.replace("“", '"').replace("”", '"').replace("’", "'").replace("‘", "'")
+    s = s.replace('"', "")
     s = re.sub(r"\s+", " ", s)
-    return s.strip(" .,;:\"'")
+    return s.strip(" .,;:'")
 
 
 def verify_quote(q):
@@ -104,8 +105,13 @@ def verify_quote(q):
 def quotes_in_text(body):
     """Quoted passages in an email that claim to come from the guide (skips quoted document names)."""
     docs = [norm(e["title"] + " " + e["text"]) for e in STATE.get("evidence", [])]
+    # also skip text quoted from earlier emails (e.g. the adjuster's own words, or a subject line)
+    docs += [norm(m["subject"] + " " + m["body"]) for m in STATE.get("emails", [])]
+    text = (body or "").replace('\\"', '"')
+    # defined terms quoted inside a longer quote ("Covered Trip") would break quote pairing: unquote them first
+    text = re.sub(r'"((?:[A-Z][\w\']*\s?){1,4})"', r"\1", text)
     out = []
-    for m in re.findall(r'"([^"]{20,})"', body or ""):
+    for m in re.findall(r'"([^"]{20,})"', text):
         if any(norm(m) in d for d in docs):
             continue
         out.append(m)
