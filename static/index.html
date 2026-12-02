@@ -213,14 +213,19 @@ async function next(){
   stopPolling();
   if (j){ S = j; render(); }
 }
-async function autoRun(){
-  auto = !auto; render();
+let autoLoop = false;
+async function runLoop(){
+  if (autoLoop) return;
+  autoLoop = true;
   while (auto && S && !S.pending && !S.closed && !S.error){
     await next();
     await new Promise(r => setTimeout(r, 650));
   }
-  auto = false; render();
+  autoLoop = false;
+  if (S && (S.closed || S.error)) auto = false;   // keep auto ON while waiting for an approval
+  render();
 }
+function autoRun(){ auto = !auto; render(); if (auto) runLoop(); }
 
 function render(){
   if (!S) return;
@@ -246,8 +251,8 @@ function render(){
     <div><label>Status${dl ? " · deadline" : ""}</label><b>${esc(status)}</b>${dl ? ` <span class="tag">· ${esc(dl.what)} by ${esc(dl.date)}</span>` : ""}</div>`;
 
   const blocked = S.busy || S.pending || S.closed;
-  $("nextBtn").disabled = blocked || auto;
-  $("autoBtn").disabled = (blocked && !auto);
+  $("nextBtn").disabled = blocked || autoLoop;
+  $("autoBtn").disabled = S.closed;
   $("autoBtn").innerHTML = auto ? "Stop auto-run" : "Auto-run &#9193;";
   $("status").innerHTML = S.busy ? `<div class="spin"></div> <b>${esc(S.busy_label)}...</b> <span class="tag">${esc(S.busy_detail||"")} \u00b7 ${Math.max(0,Math.round(Date.now()/1000 - S.busy_since))}s</span>` : S.pending ? "&#9995; Waiting for your approval below" : S.closed ? "Claim closed" : "";
   $("roundLbl").textContent = S.round ? "round " + S.round : "";
@@ -326,13 +331,15 @@ function renderIntake(){
     startPolling();
     const j = await api("/api/intake", {cardholder:$("iName").value, card:$("iCard").value, incident:$("iInc").value, amount:$("iAmt").value});
     stopPolling();
-    if (j){ S = j; render(); autoRun(); }
+    if (j){ S = j; auto = true; render(); runLoop(); }
   };
 }
 
 function vbadge(v){ return v ? '<span class="vf ok">✓ verified in guide</span>' : '<span class="vf no">⚠ not found in guide</span>'; }
 function q(text, section, page, verified){
   if (!text) return "";
+  text = String(text).replace(/^["\u201c\u201d\s]+|["\u201c\u201d\s]+$/g, "");
+  section = String(section ?? "").replace(/^\u00a7?\s*section\s*/i, "");
   return `<span class="quote" onclick='showGuide(${JSON.stringify(text)})'>“${esc(text)}” <span class="tag">— §${esc(section)}${page ? ", p." + esc(page) : ""}</span>${vbadge(verified)}</span>`;
 }
 function evChips(list){ return (list||[]).length ? `<div class="chips">${list.map(a=>`<span class="att" onclick="showDoc('${a}')">&#128206; ${esc(a)}</span>`).join("")}</div>` : ""; }
@@ -383,7 +390,7 @@ function renderDrawer(){
 }
 async function approve(){
   const j = await api("/api/approve", {subject:$("dSubj").value, body:$("dBody").value});
-  if (j){ S = j; drawerKey = null; render(); if (auto) autoRun(); }
+  if (j){ S = j; drawerKey = null; render(); if (auto) runLoop(); }
 }
 
 function openModal(title, html){ $("modalTitle").textContent = title; $("modalBody").innerHTML = html; $("modal").classList.add("open"); }
