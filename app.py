@@ -801,6 +801,18 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             if path == "/api/next":
                 step()
+            elif path == "/api/intake":
+                with LOCK:
+                    if STATE["phase"] == "new":
+                        for k in ("cardholder", "card", "incident"):
+                            if body.get(k):
+                                STATE["claim"][k] = body[k].strip()
+                        if body.get("amount"):
+                            try:
+                                STATE["claim"]["amount_claimed"] = float(str(body["amount"]).replace("$", "").replace(",", ""))
+                            except ValueError:
+                                pass
+                step()
             elif path == "/api/approve":
                 with LOCK:
                     approve(body.get("subject"), body.get("body"))

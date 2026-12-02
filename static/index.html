@@ -133,6 +133,15 @@
   table.calls{width:100%;border-collapse:collapse;font:12px var(--mono)}
   table.calls td,table.calls th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
   table.calls td:first-child,table.calls th:first-child{text-align:left}
+  .intake{background:#fff;border:1px solid var(--line);border-radius:14px;max-width:980px;margin:0 auto;padding:22px 26px}
+  .intake h2{margin:0 0 4px;font-size:20px}
+  .intake .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+  .intake label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px;font-weight:600}
+  .intake input,.intake textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fdfcfa}
+  .intake textarea{min-height:92px;resize:vertical}
+  .filebox{display:flex;align-items:center;gap:10px;border:1px dashed #cfc9bc;border-radius:8px;padding:10px 12px;background:#fdfcfa;font-size:13px}
+  .filebox .ok{color:var(--good);font-weight:700;margin-left:auto;font-size:12px}
+  .privacy{font-size:12px;color:var(--muted);margin-top:14px;padding:8px 10px;background:#faf9f6;border-radius:8px}
   @media (max-width:1100px){main{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
@@ -160,7 +169,8 @@
 </div>
 <div id="doneBanner"></div>
 
-<main>
+<section id="intake" style="display:none;margin:0 20px 20px"></section>
+<main id="mainGrid">
   <section class="panel">
     <h2>Claim timeline <span id="roundLbl"></span></h2>
     <div class="scroll" id="timeline"></div>
@@ -274,7 +284,48 @@ function render(){
       : `<div class="done-banner other">Claim closed: ${esc(status)}.</div>`;
   } else b.innerHTML = "";
 
+  renderIntake();
   renderDrawer();
+}
+
+let intakeShown = false;
+function renderIntake(){
+  const show = S.phase === "new" && !S.busy && S.kind === "demo";
+  $("intake").style.display = show ? "block" : "none";
+  $("mainGrid").style.display = show ? "none" : "grid";
+  if (!show){ intakeShown = false; return; }
+  if (intakeShown) return;        // keep user edits
+  intakeShown = true;
+  const c = S.claim, docs = S.evidence.filter(e => e.available);
+  $("intake").innerHTML = `<div class="intake">
+    <h2>Start a claim</h2>
+    <div class="tag">Tell ClaimPilot what went wrong. It reads your card's benefits guide and does the rest.</div>
+    <div class="grid">
+      <div><label>Your name</label><input id="iName" value="${esc(c.cardholder)}"></div>
+      <div><label>Card (last 4 digits only)</label><input id="iCard" value="${esc(c.card)}"></div>
+    </div>
+    <label>What happened?</label><textarea id="iInc">${esc(c.incident)}</textarea>
+    <div class="grid">
+      <div><label>Date</label><input value="${esc(c.incident_date)}" disabled></div>
+      <div><label>Out-of-pocket expenses</label><input id="iAmt" value="${money(c.amount_claimed)}"></div>
+    </div>
+    <label>Your card's Guide to Benefits</label>
+    <div class="filebox">&#128196; <span>${esc(S.guide_title)}</span><a href="#" onclick="showGuide('');return false" style="font-size:12px">view</a><span class="ok">✓ uploaded</span></div>
+    <label>Proof (receipts, itineraries, statement)</label>
+    <div class="chips">${docs.map(e => `<span class="att" onclick="showDoc('${e.id}')">&#128206; ${esc(e.title)}</span>`).join("")}</div>
+    <div class="privacy">&#128274; ClaimPilot never needs your full card number, CVV or bank login. Nothing is sent without your approval. <b>Demo uses fictional people and companies.</b></div>
+    <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+      <button class="primary" id="iGo" style="padding:10px 18px">Start my claim &#9654;</button>
+      <span class="tag">Muse Ember will check your coverage first.</span>
+    </div></div>`;
+  $("iGo").onclick = async () => {
+    $("iGo").disabled = true;
+    $("intake").style.display = "none"; $("mainGrid").style.display = "grid";
+    startPolling();
+    const j = await api("/api/intake", {cardholder:$("iName").value, card:$("iCard").value, incident:$("iInc").value, amount:$("iAmt").value});
+    stopPolling();
+    if (j){ S = j; render(); autoRun(); }
+  };
 }
 
 function vbadge(v){ return v ? '<span class="vf ok">✓ verified in guide</span>' : '<span class="vf no">⚠ not found in guide</span>'; }

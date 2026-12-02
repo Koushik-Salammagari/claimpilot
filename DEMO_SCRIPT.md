@@ -5,7 +5,7 @@
 **0:00 Hook (face or voiceover)**
 "Your credit card probably insures your flights, your phone and your purchases, and most people never claim it. When they do, claims get denied for the wrong reasons. ClaimPilot is an agent on Muse Ember that reads the fine print and fights the denial for you."
 
-**0:15 Coverage check:** click Next step twice.
+**0:15 Start a claim:** show the intake form (name, card last 4, what happened, guide, receipts), then click "Start my claim". It auto-runs to the first approval.
 "Alex's flight was delayed seven and a half hours. Ember reads the card's Guide to Benefits and says he's covered for $306, checking each condition. Every quote is verified word for word against the guide." *Click one quote to show it highlighted in the guide.*
 
 **0:35 Evidence + filing:** Next step until the approval drawer opens.
