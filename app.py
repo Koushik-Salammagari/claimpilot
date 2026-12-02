@@ -509,7 +509,7 @@ def reset(scenario=None, mode=None):
     with LOCK:
         STATE.clear()
         STATE.update(new_state(scenario, mode))
-        if mode == "live":
+        if mode == "live" or os.environ.get("SNAP_ALL"):
             import shutil
             shutil.rmtree(RUN_DIR, ignore_errors=True)
             SNAP["n"] = 0
@@ -727,7 +727,7 @@ SNAP = {"n": 0}
 
 def snapshot(tag):
     """Save each screen state of a LIVE run (used to build the demo video)."""
-    if STATE.get("mode") != "live":
+    if STATE.get("mode") != "live" and not os.environ.get("SNAP_ALL"):
         return
     try:
         RUN_DIR.mkdir(parents=True, exist_ok=True)
