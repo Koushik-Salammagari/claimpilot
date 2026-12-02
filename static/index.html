@@ -359,7 +359,7 @@ function cardHtml(c){
     </div></div>`;
   }
   if (c.type === "investigation"){
-    const conf = +d.confidence || 0;
+    let conf = +d.confidence || 0; if (conf > 0 && conf <= 1) conf = Math.round(conf * 100);
     return `<div class="card"><div class="ch"><b>${esc(c.title)}</b><span class="verdict ${esc(d.verdict)}">${esc((d.verdict||"").replace("_"," "))}</span></div><div class="cb">
       <p class="sum">${esc(d.summary)}</p>
       <div class="tag">Confidence ${conf}%</div><div class="meter"><i style="width:${conf}%"></i></div>

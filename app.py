@@ -638,6 +638,11 @@ def phase_investigate():
     r, trace = ai_investigate(rnd)
     for f in r.get("findings", []):
         f["verified"] = verify_quote(f.get("quote", ""))
+    try:
+        c = float(r.get("confidence") or 0)
+        r["confidence"] = round(c * 100) if 0 < c <= 1 else round(c)
+    except (TypeError, ValueError):
+        pass
     with LOCK:
         add_reasoning({"type": "investigation", "title": f"Investigation - denial #{rnd}", "data": r, "trace": trace})
         verdict = r.get("verdict", "needs_more")
