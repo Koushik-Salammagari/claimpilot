@@ -194,13 +194,15 @@ def _post(path, body):
         return json.loads(r.read().decode())
 
 
-def ember_chat(label, messages, tools=None, max_tokens=2000):
-    body = {"model": MODEL, "messages": messages, "max_completion_tokens": max_tokens}
+def ember_chat(label, messages, tools=None, max_tokens=2000, json_mode=False):
+    body = {"model": MODEL, "messages": messages, "max_completion_tokens": max(max_tokens, 4000)}
     if REASONING:
         body["reasoning_effort"] = REASONING
     if tools:
         body["tools"] = tools
-    optional = [k for k in ("reasoning_effort", "max_completion_tokens") if k in body]
+    elif json_mode:
+        body["response_format"] = {"type": "json_object"}
+    optional = [k for k in ("response_format", "reasoning_effort", "max_completion_tokens") if k in body]
     while True:
         try:
             data = _post("/chat/completions", body)
@@ -228,7 +230,8 @@ def system_prompt():
         "- When you quote the guide, copy the words EXACTLY as written and give the section and page.\n"
         "- Be honest: if the claim truly is not covered, say so.\n"
         "- Write emails in a polite, firm, specific tone, as the cardholder, signed with their name.\n"
-        "- Reply with ONE JSON object only. No prose, no markdown fences.\n\n"
+        "- Reply with ONE valid JSON object only. No prose, no markdown fences. Inside JSON strings, escape "
+        "double quotes as \\\" (the guide's defined terms like \\\"Covered Trip\\\" must be escaped) and newlines as \\n.\n\n"
         f"=== GUIDE TO BENEFITS: {GUIDE['title']} ===\n{GUIDE['text']}\n=== END OF GUIDE ===\n"
     )
 
@@ -260,12 +263,28 @@ def case_file(include_emails=True):
     return "\n".join(lines)
 
 
+def parse_or_repair(label, messages, content):
+    """Parse model JSON; if it is malformed, ask Ember once to return a corrected version."""
+    try:
+        return extract_json(content)
+    except Exception as e:
+        repair = messages + [
+            {"role": "assistant", "content": content},
+            {"role": "user", "content": f"That was not valid JSON ({e}). Return the SAME content as one valid JSON object. "
+                                        "Escape every double quote inside string values as \\\" and every newline as \\n. Output JSON only."},
+        ]
+        m = ember_chat(label + " (json repair)", repair, max_tokens=4000, json_mode=True)
+        return extract_json(m.get("content") or "")
+
+
 def ask_json(label, task, max_tokens=2000):
-    msg = ember_chat(label, [
+    messages = [
         {"role": "system", "content": system_prompt()},
-        {"role": "user", "content": case_file() + "\n\n=== TASK ===\n" + task},
-    ], max_tokens=max_tokens)
-    return extract_json(msg.get("content") or "")
+        {"role": "user", "content": case_file() + "\n\n=== TASK ===\n" + task +
+         "\n\nOutput valid JSON: escape double quotes inside strings as \\\" and newlines as \\n."},
+    ]
+    msg = ember_chat(label, messages, max_tokens=max_tokens, json_mode=True)
+    return parse_or_repair(label, messages, msg.get("content") or "")
 
 
 # --------------------------------------------------------------------------- agent tools (run locally, free)
@@ -355,7 +374,7 @@ def investigate_live(round_no):
             m = ember_chat(f"investigate #{round_no}", msgs, tools=TOOLS, max_tokens=2500)
             calls = m.get("tool_calls") or []
             if not calls:
-                return extract_json(m.get("content") or ""), trace
+                return parse_or_repair(f"investigate #{round_no}", msgs, m.get("content") or ""), trace
             msgs.append({"role": "assistant", "content": m.get("content") or "", "tool_calls": calls})
             for tc in calls:
                 fn = tc.get("function", {})
@@ -370,8 +389,8 @@ def investigate_live(round_no):
                     STATE["live_trace"] = list(trace)
                 msgs.append({"role": "tool", "tool_call_id": tc.get("id", ""), "content": out})
         msgs.append({"role": "user", "content": "Stop using tools. Return the final JSON now."})
-        m = ember_chat(f"investigate #{round_no} (final)", msgs, max_tokens=2500)
-        return extract_json(m.get("content") or ""), trace
+        m = ember_chat(f"investigate #{round_no} (final)", msgs, max_tokens=2500, json_mode=True)
+        return parse_or_repair(f"investigate #{round_no}", msgs, m.get("content") or ""), trace
     except EmberError as e:
         if "tool" not in str(e).lower():
             raise
