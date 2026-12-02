@@ -249,7 +249,7 @@ function render(){
   $("nextBtn").disabled = blocked || auto;
   $("autoBtn").disabled = (blocked && !auto);
   $("autoBtn").innerHTML = auto ? "Stop auto-run" : "Auto-run &#9193;";
-  $("status").innerHTML = S.busy ? `<div class="spin"></div> ${esc(S.busy_label)}...` : S.pending ? "&#9995; Waiting for your approval below" : S.closed ? "Claim closed" : "";
+  $("status").innerHTML = S.busy ? `<div class="spin"></div> <b>${esc(S.busy_label)}...</b> <span class="tag">${esc(S.busy_detail||"")} \u00b7 ${Math.max(0,Math.round(Date.now()/1000 - S.busy_since))}s</span>` : S.pending ? "&#9995; Waiting for your approval below" : S.closed ? "Claim closed" : "";
   $("roundLbl").textContent = S.round ? "round " + S.round : "";
 
   const icons = {done:"✓", failed:"✕", waiting:"…", skipped:"–"};
@@ -271,8 +271,10 @@ function render(){
   }).join("") || '<div class="empty">Emails to the airline and the benefits administrator will appear here.</div>';
 
   let rh = "";
-  if (S.busy && S.live_trace && S.live_trace.length){
-    rh += `<div class="card"><div class="ch"><b>Investigating...</b><div class="spin"></div></div><div class="cb">${traceHtml(S.live_trace)}</div></div>`;
+  if (S.busy && S.phase === "denied"){
+    rh += `<div class="card"><div class="ch"><b>Investigating the denial live with Muse Ember...</b><div class="spin"></div></div><div class="cb">
+      <div class="tag">Searching the guide, reading your documents and checking what was already sent. This takes about 20-60 seconds.</div>
+      ${S.live_trace && S.live_trace.length ? traceHtml(S.live_trace) : ""}</div></div>`;
   }
   rh += S.reasoning.slice().reverse().map(cardHtml).join("");
   $("reasoning").innerHTML = rh || '<div class="empty">Ember\'s reading of your Guide to Benefits, the evidence it used and every quote it relies on will appear here. Each quote is checked word-for-word against the guide.</div>';

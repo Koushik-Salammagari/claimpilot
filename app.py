@@ -190,7 +190,7 @@ def _post(path, body):
         BASE_URL + path, data=json.dumps(body).encode(), method="POST",
         headers={"Content-Type": "application/json", "Authorization": "Bearer " + API_KEY},
     )
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=75) as r:
         return json.loads(r.read().decode())
 
 
@@ -203,6 +203,11 @@ def ember_chat(label, messages, tools=None, max_tokens=2000, json_mode=False):
     elif json_mode:
         body["response_format"] = {"type": "json_object"}
     optional = [k for k in ("response_format", "reasoning_effort", "max_completion_tokens") if k in body]
+    import time as _t
+    t0 = _t.time()
+    with LOCK:
+        STATE["busy_detail"] = f"Ember call: {label}"
+    print(f"[ember] -> {label} ...", flush=True)
     while True:
         try:
             data = _post("/chat/completions", body)
@@ -216,6 +221,9 @@ def ember_chat(label, messages, tools=None, max_tokens=2000, json_mode=False):
         except Exception as e:  # network, timeout
             raise EmberError(f"Could not reach Meta Model API: {e}")
     record_usage(label, data.get("usage") or {})
+    u = data.get("usage") or {}
+    print(f"[ember] <- {label} done in {_t.time() - t0:.1f}s "
+          f"({u.get('prompt_tokens', '?')} in / {u.get('completion_tokens', '?')} out)", flush=True)
     return data["choices"][0]["message"]
 
 
@@ -370,7 +378,7 @@ def investigate_live(round_no):
     ]
     trace = []
     try:
-        for _ in range(6):
+        for _ in range(4):
             m = ember_chat(f"investigate #{round_no}", msgs, tools=TOOLS, max_tokens=2500)
             calls = m.get("tool_calls") or []
             if not calls:
@@ -473,7 +481,7 @@ Mention that the cardholder may file a complaint with the CFPB if unresolved. Re
 def new_state(scenario, mode):
     return {
         "mode": mode, "kind": scenario["kind"], "phase": "new", "round": 0,
-        "busy": False, "busy_label": "", "error": None, "closed": False, "outcome": None,
+        "busy": False, "busy_label": "", "busy_detail": "", "busy_since": 0, "error": None, "closed": False, "outcome": None,
         "claim": copy.deepcopy(scenario["claim"]), "guide_title": scenario["guide_title"],
         "evidence": copy.deepcopy(scenario["evidence"]),
         "stages": [{"id": i, "title": t, "status": "todo", "note": ""} for i, t in STAGES],
@@ -717,6 +725,7 @@ def step():
             return
         label, fn = PHASES[ph]
         STATE["busy"], STATE["busy_label"], STATE["error"] = True, label, None
+        STATE["busy_since"], STATE["busy_detail"] = __import__("time").time(), ""
     try:
         fn()
     except Exception as e:
