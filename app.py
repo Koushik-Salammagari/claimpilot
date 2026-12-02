@@ -509,6 +509,11 @@ def reset(scenario=None, mode=None):
     with LOCK:
         STATE.clear()
         STATE.update(new_state(scenario, mode))
+        if mode == "live":
+            import shutil
+            shutil.rmtree(RUN_DIR, ignore_errors=True)
+            SNAP["n"] = 0
+            snapshot("start")
 
 
 def phase_intake():
@@ -716,6 +721,22 @@ PHASES = {
 }
 
 
+RUN_DIR = ROOT / "runs" / "latest"
+SNAP = {"n": 0}
+
+
+def snapshot(tag):
+    """Save each screen state of a LIVE run (used to build the demo video)."""
+    if STATE.get("mode") != "live":
+        return
+    try:
+        RUN_DIR.mkdir(parents=True, exist_ok=True)
+        SNAP["n"] += 1
+        (RUN_DIR / f"{SNAP['n']:03d}_{tag}.json").write_text(json.dumps(STATE))
+    except Exception:
+        pass
+
+
 def step():
     with LOCK:
         if STATE["busy"] or STATE["pending"] or STATE["closed"]:
@@ -726,6 +747,7 @@ def step():
         label, fn = PHASES[ph]
         STATE["busy"], STATE["busy_label"], STATE["error"] = True, label, None
         STATE["busy_since"], STATE["busy_detail"] = __import__("time").time(), ""
+        snapshot("busy")
     try:
         fn()
     except Exception as e:
@@ -735,6 +757,7 @@ def step():
     finally:
         with LOCK:
             STATE["busy"], STATE["busy_label"] = False, ""
+            snapshot("done")
 
 
 # --------------------------------------------------------------------------- custom claims
@@ -825,6 +848,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/approve":
                 with LOCK:
                     approve(body.get("subject"), body.get("body"))
+                    snapshot("approved")
             elif path == "/api/reset":
                 mode = body.get("mode")
                 if mode == "live" and not API_KEY:
