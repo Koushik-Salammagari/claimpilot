@@ -1,0 +1,107 @@
+{
+  "_note": "Canned Ember outputs for the demo scenario, used only in OFFLINE MOCK mode (no API key, or mock toggled on). Token counts are simulated.",
+  "eligibility": {
+    "usage": {"prompt_tokens": 3150, "completion_tokens": 690, "prompt_tokens_details": {"cached_tokens": 0}},
+    "result": {
+      "covered": true,
+      "benefit": "Trip Delay Reimbursement (Section 3)",
+      "summary": "Your flight was delayed 7h 25m by a mechanical failure and you needed an overnight hotel, so Trip Delay Reimbursement should cover your $306.23 in expenses (limit $500).",
+      "conditions": [
+        {"condition": "Ticket was paid with the card", "met": true, "quote": "the full or partial cost of the fare was charged to Your Account", "section": "2 (Covered Trip)", "page": 12, "evidence": ["E1", "E2"]},
+        {"condition": "Delay caused by a Covered Hazard (mechanical problem)", "met": true, "quote": "equipment failure of a Common Carrier", "section": "2 (Covered Hazard)", "page": 12, "evidence": []},
+        {"condition": "Delayed more than 6 hours or required an overnight stay", "met": true, "quote": "delayed by a Covered Hazard for more than 6 hours or requires an overnight stay", "section": "3.1", "page": 14, "evidence": ["E2", "E3", "E4"]},
+        {"condition": "Expenses are Reasonable Expenses (meals, lodging, rides, toiletries)", "met": true, "quote": "expenses for meals, lodging, local transportation, toiletries, medication, and other personal use items incurred during a delay", "section": "2 (Reasonable Expenses)", "page": 12, "evidence": ["E4", "E5"]}
+      ],
+      "estimated_payout": 306.23,
+      "limit": "$500 per Covered Trip",
+      "deadlines": [
+        {"what": "Notify ClaimRight Benefit Services", "date": "2027-01-11", "quote": "You must notify ClaimRight Benefit Services within 60 days of the delay.", "section": "4.1", "page": 15},
+        {"what": "Submit all required documents", "date": "2027-02-20", "quote": "Within 100 days of the delay, You must submit", "section": "4.2", "page": 15}
+      ],
+      "documents": [
+        {"name": "Account statement showing the ticket charge", "have": true, "evidence_id": "E1"},
+        {"name": "Original and updated itineraries", "have": true, "evidence_id": "E2"},
+        {"name": "Statement from the airline confirming the cause of the delay", "have": false, "evidence_id": null},
+        {"name": "Itemized receipts for expenses", "have": true, "evidence_id": "E5"}
+      ],
+      "missing_from_carrier": true
+    }
+  },
+  "carrier_request": {
+    "usage": {"prompt_tokens": 3420, "completion_tokens": 160, "prompt_tokens_details": {"cached_tokens": 2880}},
+    "result": {
+      "subject": "Statement of delay cause - BC 482, Nov 12, 2026",
+      "body": "Hello,\n\nMy flight BC 482 from SFO to JFK on November 12, 2026 (booking QX7P2L) was delayed and then cancelled, and I was rebooked on BC 1190 the next morning.\n\nCould you please send me a written statement confirming the cause and length of the delay? I need it for an insurance claim.\n\nThank you,\nAlex Rivera"
+    }
+  },
+  "claim_draft": {
+    "usage": {"prompt_tokens": 3980, "completion_tokens": 420, "prompt_tokens_details": {"cached_tokens": 2880}},
+    "result": {
+      "subject": "New Trip Delay Reimbursement claim - Alex Rivera, card ending 4417",
+      "body": "Hello,\n\nI'm filing a Trip Delay Reimbursement claim under Section 3 of my Kestrel Bank Voyager Visa Guide to Benefits.\n\nWhat happened: My Bluecrest flight BC 482 (SFO to JFK) on November 12, 2026 was delayed by an equipment failure and then cancelled. I was rebooked on BC 1190 departing at 5:05 AM on November 13, a total delay of 7 hours 25 minutes that required an overnight stay.\n\nExpenses claimed ($306.23):\n- SFO Airport Inn: $189.40\n- Dinner, Golden Gate Grill: $42.18\n- Toiletries, SkyHub News: $14.25\n- Uber to hotel: $31.50\n- Uber back to airport: $28.90\n\nAttached are all documents required by Section 4.2: my account statement showing the ticket charge, the original and updated itineraries, Bluecrest's statement confirming the cause of the delay, and itemized receipts.\n\nThank you,\nAlex Rivera",
+      "attachments": ["E1", "E2", "E3", "E4", "E5", "E6"]
+    }
+  },
+  "investigate": [
+    {
+      "usage_steps": [
+        {"prompt_tokens": 4210, "completion_tokens": 120, "prompt_tokens_details": {"cached_tokens": 2880}},
+        {"prompt_tokens": 4630, "completion_tokens": 90, "prompt_tokens_details": {"cached_tokens": 4180}},
+        {"prompt_tokens": 5170, "completion_tokens": 980, "prompt_tokens_details": {"cached_tokens": 4600}}
+      ],
+      "trace": [
+        {"tool": "search_guide", "args": {"query": "trip delay hours overnight"}, "result_preview": "Section 3.1 (p.14): delayed by a Covered Hazard for more than 6 hours or requires an overnight stay"},
+        {"tool": "search_guide", "args": {"query": "12 hours"}, "result_preview": "Section 6.1 (p.18): checked baggage delayed for more than 12 hours (Baggage Delay, not Trip Delay)"},
+        {"tool": "get_document", "args": {"evidence_id": "E6"}, "result_preview": "Bluecrest: equipment failure (hydraulic fault), total delay 7 hours 25 minutes"},
+        {"tool": "get_document", "args": {"evidence_id": "E4"}, "result_preview": "SFO Airport Inn, check-in Nov 13 12:41 AM, 1 night"},
+        {"tool": "search_guide", "args": {"query": "denial specific provision"}, "result_preview": "Section 5.1 (p.16): Any denial must identify the specific provision"}
+      ],
+      "result": {
+        "denial_reasons": [
+          {"reason": "Delay of 7h 25m is under a 12-hour requirement", "cited_clause": "None cited"}
+        ],
+        "findings": [
+          {"adjuster_says": "Trip Delay requires a delay of more than 12 hours", "guide_says": "The Trip Delay threshold is more than 6 hours OR an overnight stay", "quote": "If Your Covered Trip is delayed by a Covered Hazard for more than 6 hours or requires an overnight stay, You may be reimbursed for Reasonable Expenses incurred during the delay, up to $500 per Covered Trip.", "section": "3.1", "page": 14, "evidence": ["E6", "E3", "E4"], "assessment": "Adjuster is wrong. 7h 25m is over 6 hours, and the hotel receipt proves an overnight stay. The 12-hour figure only appears in Section 6.1, Baggage Delay."},
+          {"adjuster_says": "(no provision cited)", "guide_says": "Every denial must name the provision it relies on", "quote": "Any denial must identify the specific provision of this Guide on which it is based.", "section": "5.1", "page": 16, "evidence": [], "assessment": "The denial cites no section, which itself violates Section 5.1."}
+        ],
+        "verdict": "strong",
+        "confidence": 92,
+        "summary": "The adjuster applied the 12-hour Baggage Delay threshold. Trip Delay only needs 6+ hours or an overnight stay, and both are proven.",
+        "rebuttal_email": {
+          "subject": "Re: Claim CR-48213 - Request for reconsideration",
+          "body": "Hello,\n\nThank you for reviewing claim CR-48213. I'm requesting reconsideration under Section 5.2, because the denial applies a requirement that isn't in my Guide to Benefits (effective January 1, 2026).\n\n1. The delay threshold is 6 hours, not 12. Section 3.1 (page 14) states: \"If Your Covered Trip is delayed by a Covered Hazard for more than 6 hours or requires an overnight stay, You may be reimbursed for Reasonable Expenses incurred during the delay, up to $500 per Covered Trip.\" The 12-hour threshold appears only in Section 6.1, which covers Baggage Delay.\n\n2. My delay meets both conditions. Bluecrest's statement (attached) confirms flight BC 482 was delayed 7 hours 25 minutes by an equipment failure, which is a Covered Hazard under Section 2. The rebooked flight left at 5:05 AM the next day, and my hotel receipt (attached) shows the overnight stay.\n\n3. Section 5.1 requires that \"Any denial must identify the specific provision of this Guide on which it is based.\" The denial letter did not cite one.\n\nPlease reconsider the claim for $306.23, or tell me which provision supports a 12-hour requirement. I would also welcome a supervisor review under Section 5.3.\n\nThank you,\nAlex Rivera"
+        },
+        "attachments": ["E6", "E3", "E4"]
+      }
+    },
+    {
+      "usage_steps": [
+        {"prompt_tokens": 5620, "completion_tokens": 80, "prompt_tokens_details": {"cached_tokens": 2880}},
+        {"prompt_tokens": 5900, "completion_tokens": 70, "prompt_tokens_details": {"cached_tokens": 5600}},
+        {"prompt_tokens": 6350, "completion_tokens": 760, "prompt_tokens_details": {"cached_tokens": 5880}}
+      ],
+      "trace": [
+        {"tool": "list_sent_emails", "args": {}, "result_preview": "Nov 17, 2026 to ClaimRight: claim filed, attachments E1, E2, E3, E4, E5, E6"},
+        {"tool": "get_document", "args": {"evidence_id": "E1"}, "result_preview": "Statement shows 10/28/2026 BLUECREST AIRLINES $412.60"},
+        {"tool": "search_guide", "args": {"query": "documents email received date sent"}, "result_preview": "Section 4.3 (p.15): documents submitted by email are considered received on the date they are sent"}
+      ],
+      "result": {
+        "denial_reasons": [
+          {"reason": "Account statement (Section 4.2(a)) not received", "cited_clause": "4.2(a)"}
+        ],
+        "findings": [
+          {"adjuster_says": "We have no record of receiving your account statement", "guide_says": "Emailed documents count as received on the date sent", "quote": "Documents submitted by email to claims@claimright.example are considered received on the date they are sent.", "section": "4.3", "page": 15, "evidence": ["E1"], "assessment": "Adjuster is wrong. The statement (E1) was attached to the original claim email sent on Nov 17, 2026, so it was received that day."},
+          {"adjuster_says": "Claim is incomplete", "guide_says": "Payment is due within 10 business days once documents are received", "quote": "Approved claims are paid within 10 business days after all required documents are received.", "section": "4.4", "page": 15, "evidence": [], "assessment": "All required documents were received on Nov 17, and the adjuster already agreed the delay requirement is met."}
+        ],
+        "verdict": "strong",
+        "confidence": 95,
+        "summary": "The statement was already sent on Nov 17, and Section 4.3 counts emailed documents as received on the date sent. Re-attach it and ask for payment.",
+        "rebuttal_email": {
+          "subject": "Re: Claim CR-48213 - Account statement was included on Nov 17",
+          "body": "Hello,\n\nThank you for confirming that the delay requirement is met.\n\nMy account statement was included with my original claim email sent on November 17, 2026 (attachment E1, \"Kestrel account statement\"), and it shows the $412.60 Bluecrest Airlines charge on October 28. Section 4.3 states: \"Documents submitted by email to claims@claimright.example are considered received on the date they are sent.\" I've attached it again for convenience.\n\nSince all documents required by Section 4.2 were received on November 17, please approve the claim for $306.23 and issue payment under Section 4.4.\n\nThank you,\nAlex Rivera"
+        },
+        "attachments": ["E1"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "kind": "demo",
+  "guide_file": "kestrel_voyager_guide.txt",
+  "guide_title": "Kestrel Bank Voyager Visa - Guide to Benefits (effective Jan 1, 2026)",
+  "claim": {
+    "id": "CR-48213",
+    "cardholder": "Alex Rivera",
+    "card": "Kestrel Bank Voyager Visa ending 4417",
+    "incident_date": "2026-11-12",
+    "incident": "My Bluecrest Airlines flight BC 482 from San Francisco (SFO) to New York (JFK) on Nov 12, 2026 was supposed to leave at 9:40 PM. They announced a mechanical problem, kept delaying it, and finally rebooked me on the 5:05 AM flight the next morning. I had to get a hotel near the airport, plus dinner, Ubers and toiletries because my bag was checked. I paid for the ticket with my Kestrel Voyager card.",
+    "amount_claimed": 306.23,
+    "agent_email": "alex.claims@claimpilot.example",
+    "administrator": "ClaimRight Benefit Services <claims@claimright.example>",
+    "carrier": "Bluecrest Airlines Customer Relations <care@bluecrest.example>"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "title": "Kestrel account statement (Oct 15 - Nov 14, 2026)",
+      "available": true,
+      "text": "KESTREL BANK - VOYAGER VISA ending 4417\nCardholder: Alex Rivera\nStatement period: Oct 15 - Nov 14, 2026\n\n10/28/2026  BLUECREST AIRLINES  SFO-JFK  CONF# QX7P2L   $412.60\n11/12/2026  GOLDEN GATE GRILL SFO                    $42.18\n11/12/2026  SKYHUB NEWS SFO                          $14.25\n11/13/2026  UBER TRIP                                $31.50\n11/13/2026  SFO AIRPORT INN                         $189.40\n11/13/2026  UBER TRIP                                $28.90"
+    },
+    {
+      "id": "E2",
+      "title": "Original itinerary - BC 482",
+      "available": true,
+      "text": "Bluecrest Airlines - e-ticket receipt\nBooking: QX7P2L   Passenger: Alex Rivera\nFlight BC 482   Thu Nov 12, 2026\nDepart San Francisco (SFO) 9:40 PM\nArrive New York (JFK) 6:12 AM, Fri Nov 13\nFare paid: $412.60 with Visa ending 4417"
+    },
+    {
+      "id": "E3",
+      "title": "Updated itinerary - rebooked on BC 1190",
+      "available": true,
+      "text": "Bluecrest Airlines - itinerary change\nBooking: QX7P2L (REVISED Nov 12, 2026 11:58 PM)   Passenger: Alex Rivera\nFlight BC 482 on Nov 12 - CANCELLED\nNew flight BC 1190   Fri Nov 13, 2026\nDepart San Francisco (SFO) 5:05 AM\nArrive New York (JFK) 1:31 PM"
+    },
+    {
+      "id": "E4",
+      "title": "Hotel receipt - SFO Airport Inn",
+      "available": true,
+      "text": "SFO Airport Inn - Folio #88123\nGuest: Alex Rivera\nCheck-in: Nov 13, 2026 12:41 AM\nCheck-out: Nov 13, 2026 3:55 AM\n1 night - Standard King\nRoom $164.00  Taxes $25.40\nTotal $189.40   Paid: Visa ending 4417"
+    },
+    {
+      "id": "E5",
+      "title": "Meal, ride and toiletry receipts",
+      "available": true,
+      "text": "1) Golden Gate Grill, SFO Terminal 3 - Nov 12, 2026 10:52 PM - dinner - $42.18\n2) SkyHub News, SFO Terminal 3 - Nov 12, 2026 11:30 PM - toothbrush, toothpaste, deodorant - $14.25\n3) Uber - Nov 13, 2026 12:20 AM - SFO Terminal 3 to SFO Airport Inn - $31.50\n4) Uber - Nov 13, 2026 4:02 AM - SFO Airport Inn to SFO Terminal 3 - $28.90\nTotal: $116.83"
+    },
+    {
+      "id": "E6",
+      "title": "Bluecrest statement of delay cause",
+      "available": false,
+      "text": "Bluecrest Airlines - Statement of Flight Irregularity\nPassenger: Alex Rivera   Booking QX7P2L\nFlight BC 482, Nov 12, 2026, SFO-JFK, scheduled departure 9:40 PM.\nThe flight was delayed due to an equipment failure (hydraulic system fault) found during the pre-departure inspection, and was cancelled at 11:45 PM.\nAffected passengers were rebooked on BC 1190 departing Nov 13, 2026 at 5:05 AM.\nTotal delay to the passenger's journey: 7 hours 25 minutes.\n- Bluecrest Airlines Customer Relations"
+    }
+  ],
+  "scripted": {
+    "carrier_reply": {
+      "subject": "Re: Statement of delay cause - BC 482, Nov 12, 2026",
+      "body": "Hello Alex,\n\nWe're sorry for the disruption to your trip. Attached is the official statement of flight irregularity for BC 482 on November 12, 2026, confirming the cause and length of the delay.\n\nKind regards,\nBluecrest Airlines Customer Relations",
+      "attachments": ["E6"]
+    },
+    "adjuster": [
+      {
+        "decision": "deny",
+        "subject": "Claim CR-48213 - Decision",
+        "body": "Dear Alex Rivera,\n\nThank you for submitting your Trip Delay Reimbursement claim.\n\nAfter review, we are unable to approve your claim. Trip Delay Reimbursement requires that a Covered Trip be delayed for more than 12 hours. Our records show your delay was 7 hours and 25 minutes, so the claim does not meet the coverage requirement and has been denied.\n\nSincerely,\nClaims Review Team\nClaimRight Benefit Services"
+      },
+      {
+        "decision": "deny",
+        "subject": "Claim CR-48213 - Reconsideration decision",
+        "body": "Dear Alex Rivera,\n\nThank you for the additional information. We agree the delay requirement is met. However, your claim remains incomplete. Section 4.2(a) requires a copy of your Account statement showing the charge for the Covered Trip, and we have no record of receiving it. The claim is therefore denied for missing documentation.\n\nSincerely,\nClaims Review Team\nClaimRight Benefit Services"
+      },
+      {
+        "decision": "approve",
+        "amount": 306.23,
+        "subject": "Claim CR-48213 - Approved",
+        "body": "Dear Alex Rivera,\n\nWe located your account statement in your November 17 submission and apologize for the error. Your Trip Delay Reimbursement claim has been approved for $306.23. Payment will be issued to your Kestrel Voyager Visa ending 4417 within 10 business days.\n\nSincerely,\nClaims Review Team\nClaimRight Benefit Services"
+      }
+    ]
+  }
+}
